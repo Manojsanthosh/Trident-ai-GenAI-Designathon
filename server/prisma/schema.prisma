@@ -1,0 +1,160 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "sqlite"
+  url = env("DATABASE_URL")
+}
+
+model Hospital {
+  id String @id @default(cuid())
+  name String
+  city String
+  state String
+  totalBeds Int
+  occupiedBeds Int
+  status String @default("Active")
+  onboardedDate DateTime
+  departments String
+  users User[]
+  patients Patient[]
+  appointments Appointment[]
+}
+model User {
+  id String @id @default(cuid())
+  name String
+  email String @unique
+  passwordHash String
+  role String
+  hospitalId String?
+  hospital Hospital? @relation(fields: [hospitalId], references: [id])
+  department String?
+  specialisation String?
+  active Boolean @default(true)
+  patientRecordId String?
+  createdAt DateTime @default(now())
+  doctorPatients Patient[] @relation("DoctorPatients")
+  scheduledPatients Patient[] @relation("SchedulerPatients")
+}
+model Patient {
+  id String @id @default(cuid())
+  patientCode String @unique
+  hospitalId String
+  hospital Hospital @relation(fields: [hospitalId], references: [id])
+  assignedDoctorId String
+  assignedDoctor User @relation("DoctorPatients", fields: [assignedDoctorId], references: [id])
+  registeredById String
+  registeredBy User @relation("SchedulerPatients", fields: [registeredById], references: [id])
+  name String
+  age Int
+  gender String
+  phone String
+  language String @default("English")
+  department String
+  healthIssue String
+  primaryDiagnosis String
+  admissionDate DateTime
+  dischargeDate DateTime
+  lengthOfStay Int
+  priorAdmissions Int
+  emergencyVisits12m Int
+  numMedications Int
+  numDiagnoses Int
+  a1cResult String
+  dischargeDisposition String
+  riskScore Int
+  riskBand String
+  topDrivers String
+  status String @default("Awaiting AI Analysis")
+  clinicianName String?
+  clinicianNotes String @default("")
+  decisionTimestamp DateTime?
+  rejectionReason String?
+  followupStatus String @default("Not Started")
+  followupDueDate DateTime
+  assignedCoordinator String
+  aiReport AIReport?
+  medications Medication[]
+  interventions Intervention[]
+  appointments Appointment[]
+  auditEvents AuditEvent[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model AIReport {
+  id String @id @default(cuid())
+  patientId String @unique
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  model String
+  generatedAt DateTime @default(now())
+  latencyMs Int
+  riskSummary String
+  clinicianReport String
+  patientReport String
+  patientReportEdited String?
+  redFlags String
+  doctorApproved Boolean @default(false)
+  approvedById String?
+  approvedAt DateTime?
+  source String @default("GEMINI")
+}
+model Medication {
+  id String @id @default(cuid())
+  patientId String
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  name String
+  dosage String
+  frequency String
+  duration String
+  rationale String
+  source String
+  status String @default("Pending")
+  doctorNote String @default("")
+}
+model Intervention {
+  id String @id @default(cuid())
+  patientId String
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  action String
+  owner String
+  priority String
+  linkedDriver String
+  approved Boolean @default(false)
+}
+model Appointment {
+  id String @id @default(cuid())
+  patientId String
+  patient Patient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId String
+  hospitalId String
+  hospital Hospital @relation(fields: [hospitalId], references: [id])
+  scheduledById String
+  date DateTime
+  time String
+  type String
+  status String @default("Requested")
+  doctorRemarks String @default("")
+  createdAt DateTime @default(now())
+}
+model AuditEvent {
+  id String @id @default(cuid())
+  patientId String?
+  patient Patient? @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  actorId String?
+  actorName String
+  actorRole String
+  action String
+  metadata String?
+  ts DateTime @default(now())
+}
+model AILog {
+  id String @id @default(cuid())
+  patientId String
+  hospitalId String
+  model String
+  latencyMs Int
+  status String
+  tokensEstimate Int
+  errorCode String?
+  ts DateTime @default(now())
+}
